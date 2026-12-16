@@ -198,42 +198,42 @@ export function initPlayground(id) {
 
     const preload = () => loadC3().catch(() => {});
     STDIN.addEventListener("focus", preload, { once: true });
-    document.getElementById(`run-${id}`).addEventListener("pointerenter", preload, { once: true });
+    const clearBtn = document.getElementById(`clear-${id}`);
+    const resetBtn = document.getElementById(`reset-${id}`);
+    const copyBtn = document.getElementById(`copy-${id}`);
+    const runBtn = document.getElementById(`run-${id}`);
+    runBtn.addEventListener("pointerenter", preload, { once: true });
     const trim_newline = (str) => str.endsWith("\n") ? str.slice(0, -1) : str;
 
-    $(`#clear-${id}`).click(() => {
-        const clearBtn = $(`#clear-${id}`);
-        clearBtn.addClass("clearing");
-        setTimeout(() => clearBtn.removeClass("clearing"), 300);
+    clearBtn.addEventListener("click", () => {
+        clearBtn.classList.add("clearing");
+        setTimeout(() => clearBtn.classList.remove("clearing"), 300);
         STDOUT.textContent = "";
         STDOUT.hidden = true;
         editor.updateCode('');
     });
 
-    $(`#reset-${id}`).click(() => {
-        const resetBtn = $(`#reset-${id}`);
-        resetBtn.addClass("resetting");
-        setTimeout(() => resetBtn.removeClass("resetting"), 600);
+    resetBtn.addEventListener("click", () => {
+        resetBtn.classList.add("resetting");
+        setTimeout(() => resetBtn.classList.remove("resetting"), 600);
         editor.updateCode(defcod);
         STDOUT.textContent = "";
         STDOUT.hidden = true;
     });
 
-    $(`#copy-${id}`).click(() => {
+    copyBtn.addEventListener("click", () => {
         navigator.clipboard.writeText(editor.toString());
-        const copyBtn = $(`#copy-${id}`);
-        const icon = copyBtn.find("div");
-        copyBtn.addClass("copied");
-        icon.removeClass("icon-copy").addClass("icon-check");
+        const icon = copyBtn.querySelector("div");
+        copyBtn.classList.add("copied");
+        icon.classList.replace("icon-copy", "icon-check");
         setTimeout(() => {
-            copyBtn.removeClass("copied");
-            icon.removeClass("icon-check").addClass("icon-copy");
+            copyBtn.classList.remove("copied");
+            icon.classList.replace("icon-check", "icon-copy");
         }, 1500);
     });
 
-    $(`#run-${id}`).click(async () => {
-        const runBtn = $(`#run-${id}`);
-        runBtn.addClass("running");
+    runBtn.addEventListener("click", async () => {
+        runBtn.classList.add("running");
         STDOUT.classList.remove("stderr");
         STDOUT.hidden = false;
         STDOUT.style.height = "";
@@ -259,6 +259,6 @@ export function initPlayground(id) {
             STDOUT.textContent = String(err);
         }
         STDOUT.style.height = STDOUT.scrollHeight + "px";
-        runBtn.removeClass("running");
+        runBtn.classList.remove("running");
     });
 }
