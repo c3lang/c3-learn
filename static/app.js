@@ -1,6 +1,7 @@
 import { CodeJar } from "/lib/codejar.min.js";
 
 const pageCache = new Map();
+const loadC3 = () => import("/c3/js/c3api.js").then(m => m.loadC3());
 
 const getSavedTheme = () => {
     try {
@@ -75,6 +76,11 @@ const initAllPlaygrounds = () => {
 };
 
 const highlightNonPlaygrounds = () => {
+    // norun blocks: fill from defcod
+    document.querySelectorAll("code[id^='code-']").forEach(el => {
+        const defcod = document.getElementById("defcod-" + el.id.replace("code-", ""));
+        if (defcod) el.textContent = defcod.textContent.trim();
+    });
     if (typeof Prism !== 'undefined') {
         document.querySelectorAll("pre code[class*='language-']:not([id^='stdin-'])").forEach(el => {
             Prism.highlightElement(el);
@@ -83,7 +89,7 @@ const highlightNonPlaygrounds = () => {
 };
 
 const bindCopyButtons = () => {
-    document.querySelectorAll(".c3block button[id^='copy-']").forEach(btn => {
+    document.querySelectorAll(".c3block button[id^='copy-'], .fvert button[id^='copy-']").forEach(btn => {
         if (btn.dataset.initialized) return;
         btn.dataset.initialized = "true";
         const id = btn.id.replace("copy-", "");
@@ -189,62 +195,70 @@ export function initPlayground(id) {
     let editor = CodeJar(STDIN, (e) => Prism.highlightElement(e, false), { tab: '\t' });
     editor.updateCode(defcod);
     STDIN.style.opacity = "1";
+
+    const preload = () => loadC3().catch(() => {});
+    STDIN.addEventListener("focus", preload, { once: true });
+    const clearBtn = document.getElementById(`clear-${id}`);
+    const resetBtn = document.getElementById(`reset-${id}`);
+    const copyBtn = document.getElementById(`copy-${id}`);
+    const runBtn = document.getElementById(`run-${id}`);
+    runBtn.addEventListener("pointerenter", preload, { once: true });
     const trim_newline = (str) => str.endsWith("\n") ? str.slice(0, -1) : str;
 
-    $(`#clear-${id}`).click(() => {
-        const clearBtn = $(`#clear-${id}`);
-        clearBtn.addClass("clearing");
-        setTimeout(() => clearBtn.removeClass("clearing"), 300);
+    clearBtn.addEventListener("click", () => {
+        clearBtn.classList.add("clearing");
+        setTimeout(() => clearBtn.classList.remove("clearing"), 300);
         STDOUT.textContent = "";
         STDOUT.hidden = true;
         editor.updateCode('');
     });
 
-    $(`#reset-${id}`).click(() => {
-        const resetBtn = $(`#reset-${id}`);
-        resetBtn.addClass("resetting");
-        setTimeout(() => resetBtn.removeClass("resetting"), 600);
+    resetBtn.addEventListener("click", () => {
+        resetBtn.classList.add("resetting");
+        setTimeout(() => resetBtn.classList.remove("resetting"), 600);
         editor.updateCode(defcod);
         STDOUT.textContent = "";
         STDOUT.hidden = true;
     });
 
-    $(`#copy-${id}`).click(() => {
+    copyBtn.addEventListener("click", () => {
         navigator.clipboard.writeText(editor.toString());
-        const copyBtn = $(`#copy-${id}`);
-        const icon = copyBtn.find("div");
-        copyBtn.addClass("copied");
-        icon.removeClass("icon-copy").addClass("icon-check");
+        const icon = copyBtn.querySelector("div");
+        copyBtn.classList.add("copied");
+        icon.classList.replace("icon-copy", "icon-check");
         setTimeout(() => {
-            copyBtn.removeClass("copied");
-            icon.removeClass("icon-check").addClass("icon-copy");
+            copyBtn.classList.remove("copied");
+            icon.classList.replace("icon-check", "icon-copy");
         }, 1500);
     });
 
-    $(`#run-${id}`).click(() => {
-        const runBtn = $(`#run-${id}`);
-        runBtn.addClass("running");
+    runBtn.addEventListener("click", async () => {
+        runBtn.classList.add("running");
         STDOUT.classList.remove("stderr");
         STDOUT.hidden = false;
         STDOUT.style.height = "";
-        STDOUT.textContent = "Processing...";
+        STDOUT.textContent = "Loading compiler...";
         STDOUT.style.height = STDOUT.scrollHeight + "px";
 
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", "https://api.learn-c3.org/");
-        xhr.responseType = "json";
-        xhr.send(JSON.stringify({ c: editor.toString() }));
-        xhr.onload = () => {
-            const res = xhr.response;
-            if (res.compile.stderr != "") {
+        let output = "";
+        try {
+            const c3 = await loadC3();
+            STDOUT.textContent = "Processing...";
+            const { compile } = await c3.run(editor.toString(), {
+                onOutput: (text) => { output += text; },
+            });
+            if (!compile.ok) {
                 STDOUT.classList.add("stderr");
-                STDOUT.innerHTML = trim_newline(res.compile.stderr);
+                STDOUT.textContent = trim_newline(compile.stderr);
             } else {
                 STDOUT.classList.remove("stderr");
-                STDOUT.innerHTML = trim_newline(res.run.output);
+                STDOUT.textContent = trim_newline(output);
             }
-            STDOUT.style.height = STDOUT.scrollHeight + "px";
-            runBtn.removeClass("running");
+        } catch (err) {
+            STDOUT.classList.add("stderr");
+            STDOUT.textContent = String(err);
         }
+        STDOUT.style.height = STDOUT.scrollHeight + "px";
+        runBtn.classList.remove("running");
     });
 }

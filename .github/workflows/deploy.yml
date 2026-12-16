@@ -33,6 +33,11 @@ jobs:
           hugo-version: latest
           extended: true
       - uses: actions/checkout@v6
+      - name: Fetch C3 compiler
+        run: |
+          curl -fsSL -o c3-embed.zip https://github.com/c3lang/c3-playground/releases/latest/download/c3-embed.zip
+          unzip -q c3-embed.zip -d static/c3 -x example.html README.md
+          rm c3-embed.zip
       - name: Build site
         run: hugo -b $SITE
         env:

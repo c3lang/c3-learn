@@ -7,7 +7,8 @@ weight: 1
 ---
 {{<start>}}
 - Asm blocks uses a common grammar for all types of processors.
-{{<end>}}
+{{<end norun="true" output=`3
+0`>}}
 
 {{<defcod>}}
 import std::io;

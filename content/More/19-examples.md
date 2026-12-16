@@ -37,7 +37,7 @@ If writing a library, the names of public types should be prefixed with a shorte
 form of the library or module name to show what library it came from and prevent
 possible name conflicts from using a generic name like `File`, `Window`, or `Rectangle`.
 
-```c3
+```c3 {norun=true}
 module raylib;
 // Not recommended, may cause a conflict with another library and need to be used as `raylib::Rectangle`
 struct Rectangle {float x, y, w, h;}
